@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>cocoAI – Terminal Cuántica</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="/static/img/favicon.ico">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        /* Spinner para el botón Repo */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(0,255,255,0.4);
+            border-top-color: #00ffff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <img src="/static/img/logo.png" alt="cocoAI" class="logo">
+        <span class="version">v4.0</span>
+        <span class="user" id="userName">…</span>
+    </div>
+
+    <div class="layout">
+        <aside class="sidebar left">
+            <h2>Menú</h2>
+            <button class="btn" onclick="location.href='/'">Chat</button>
+            <button id="btnPanel" class="btn" style="display:none;" onclick="location.href='/control'">Panel</button>
+            <button class="btn" onclick="logout()">Cerrar sesión</button>
+        </aside>
+
+        <main class="chat-container">
+            <div id="chat" class="chat"></div>
+            <form id="chatForm" class="input-group">
+                <label for="msgInput" class="sr-only">Escribe tu consulta</label>
+                <input id="msgInput" type="text" autocomplete="off" placeholder="Escribe tu consulta…" required>
+                <button type="submit">▶</button>
+            </form>
+        </main>
+
+        <aside class="sidebar right">
+            <h2>Atajos</h2>
+            <button id="btnRepo" class="btn" onclick="pushRepo()">Repo</button>
+            <button class="btn" onclick="location.reload()">Recargar</button>
+            <div id="repoStatus" style="font-size:12px;color:#00ffff;margin-top:8px;"></div>
+        </aside>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+    async function logout() {
+        try {
+            await fetch('/logout', { method: 'POST' });
+            window.location.href = '/login';
+        } catch(e) {
+            console.error("Error cerrando sesión:", e);
+        }
+    }
+
+    (async function() {
+        try {
+            const res = await fetch('/api/me');
+            if (!res.ok) throw new Error('No se pudo obtener el usuario');
+            const data = await res.json();
+            document.getElementById('userName').textContent = data.user;
+            if (data.user === 'admin') {
+                document.getElementById('btnPanel').style.display = 'block';
+            }
+        } catch(e) {
+            console.error("Error al cargar usuario:", e);
+        }
+    })();
+
+    async function pushRepo() {
+        const btn = document.getElementById("btnRepo");
+        const status = document.getElementById("repoStatus");
+
+        // Mostrar animación
+        btn.disabled = true;
+        btn.innerHTML = 'Subiendo... <span class="spinner"></span>';
+        status.textContent = "📤 Subiendo proyecto a GitHub...";
+
+        try {
+            const res = await fetch('/api/push_repo', { method: 'POST' });
+            if (!res.ok) throw new Error(`Error HTTP ${res.status}`);
+            const data = await res.json();
+
+            status.textContent = "✅ " + (data.msg || "Proyecto subido correctamente.");
+            console.log("GitHub push:", data);
+        } catch (err) {
+            console.error("Error al subir el repositorio:", err);
+            status.textContent = "❌ Error al subir el proyecto. Revisa la consola.";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Repo";
+        }
+    }
+    </script>
+</body>
+</html>
